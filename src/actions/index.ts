@@ -1,6 +1,6 @@
 import { defineAction, ActionError } from 'astro:actions';
 import { z } from 'astro:schema';
-import { db, Project, eq } from 'astro:db';
+import { db, Project, eq, and } from 'astro:db';
 
 // Types pour les statuts et priorités
 const StatusEnum = z.enum(['todo', 'in-progress', 'completed']);
@@ -19,7 +19,7 @@ export const server = {
       try {
         const now = new Date();
         
-        const result = await db.insert(Project).values({
+        await db.insert(Project).values({
           name: input.name,
           description: input.description,
           status: input.status,
@@ -62,9 +62,10 @@ export const server = {
           if (input.status) conditions.push(eq(Project.status, input.status));
           if (input.priority) conditions.push(eq(Project.priority, input.priority));
           
-          if (conditions.length > 0) {
-            query = query.where(conditions.length === 1 ? conditions[0] : 
-              conditions.reduce((acc, condition) => acc && condition));
+          if (conditions.length === 1) {
+            query = query.where(conditions[0]);
+          } else if (conditions.length > 1) {
+            query = query.where(and(...conditions));
           }
         }
 
